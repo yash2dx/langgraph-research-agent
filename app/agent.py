@@ -123,8 +123,8 @@ def build_graph():
 research_graph = build_graph()
 
 
-def run_research(query: str, chat_history: List[BaseMessage] | None = None) -> Dict[str, Any]:
-    result = research_graph.invoke(
+def run_research(query: str, chat_history: List[BaseMessage] | None = None, graph=None) -> Dict[str, Any]:
+    result = (graph or research_graph).invoke(
         {
             "input": query,
             "chat_history": chat_history or [],
