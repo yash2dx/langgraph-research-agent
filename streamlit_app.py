@@ -34,22 +34,27 @@ def show_report(result):
         st.markdown(value)
 
 
-for msg in st.session_state.chat_history:
-    if isinstance(msg, HumanMessage):
-        st.chat_message("user").write(msg.content)
-    else:
-        with st.chat_message("assistant"):
-            show_report(msg.additional_kwargs["result"])
+query = st.text_area("Research question", placeholder="Tell me about Dynamic Backtracking AI and LLMs")
 
-query = st.chat_input("Ask a research question")
-
-if query and query.strip():
-    st.chat_message("user").write(query)
-    with st.chat_message("assistant"):
-        with st.spinner("Researching..."):
-            result = run_research(query, st.session_state.chat_history, st.session_state.graph)
-        show_report(result)
+if st.button("Run Research", type="primary") and query.strip():
+    with st.spinner("Researching across Pinecone RAG, arXiv, and SerpAPI..."):
+        result = run_research(query.strip(), st.session_state.chat_history, st.session_state.graph)
     st.session_state.chat_history += [
-        HumanMessage(content=query),
+        HumanMessage(content=query.strip()),
         AIMessage(content=result["formatted_report"], additional_kwargs={"result": result}),
     ]
+
+history = st.session_state.chat_history
+pairs = list(zip(history[::2], history[1::2]))
+
+if pairs:
+    question, answer = pairs[-1]
+    st.markdown(f"**{question.content}**")
+    show_report(answer.additional_kwargs["result"])
+
+    if len(pairs) > 1:
+        st.divider()
+        st.caption("Previous questions")
+        for old_q, old_a in reversed(pairs[:-1]):
+            with st.expander(old_q.content):
+                show_report(old_a.additional_kwargs["result"])
